@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package telemetry;
+
+message TelemetryEvent {
+  string device_id = 1;
+  int64 timestamp_ms = 2;
+  double temperature = 3;
+  double vibration_amplitude = 4;
+  int32 status_code = 5;
+}
+
+message TelemetryBatch {
+  repeated TelemetryEvent events = 1;
+}

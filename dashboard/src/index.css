@@ -1,0 +1,100 @@
+:root {
+  font-family: "Segoe UI", system-ui, sans-serif;
+  line-height: 1.5;
+  color: #e8eaed;
+  background: #0f1419;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+#root {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.status-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+  margin-right: 0.5rem;
+}
+
+.status-dot.connected {
+  background: #34d399;
+}
+
+.status-dot.disconnected {
+  background: #f87171;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  background: #1a2332;
+  border: 1px solid #2d3a4f;
+  border-radius: 8px;
+  padding: 1rem;
+}
+
+.panel h2 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.alerts {
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.alert-item {
+  padding: 0.75rem;
+  margin-bottom: 0.5rem;
+  background: #2d1f1f;
+  border-left: 3px solid #f87171;
+  border-radius: 4px;
+  font-size: 0.875rem;
+}
+
+.metric-item {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #2d3a4f;
+  font-size: 0.875rem;
+}
+
+.stats {
+  display: flex;
+  gap: 1.5rem;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  color: #94a3b8;
+}

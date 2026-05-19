@@ -1,0 +1,7 @@
+{
+  "raw_events": 12500,
+  "unique_devices": 100,
+  "anomaly_events": 23,
+  "aggregate_rows": 480,
+  "avg_temperature_c": 42.8
+}
