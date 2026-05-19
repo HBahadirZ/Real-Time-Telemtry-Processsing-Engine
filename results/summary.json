@@ -1,7 +1,11 @@
 {
-  "raw_events": 12500,
-  "unique_devices": 100,
-  "anomaly_events": 23,
-  "aggregate_rows": 480,
-  "avg_temperature_c": 42.8
+  "source": "timescaledb",
+  "generated_at": "2026-05-19T23:51:27.044697+00:00",
+  "raw_events": 124940,
+  "unique_devices": 107,
+  "anomaly_events": 16174,
+  "aggregate_rows": 46036,
+  "avg_temperature_c": 56.41,
+  "time_range_start": "2026-05-19T23:31:56.583000+00:00",
+  "time_range_end": "2026-05-19T23:51:26.613000+00:00"
 }

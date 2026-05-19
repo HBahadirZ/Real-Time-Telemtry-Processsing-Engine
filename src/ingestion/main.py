@@ -3,6 +3,8 @@ from contextlib import asynccontextmanager
 import redis.asyncio as redis
 from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from google.protobuf.message import DecodeError
 
 from common.config import Settings, get_settings
 from common.logging import setup_logging
@@ -35,6 +37,14 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.include_router(ws_router)
+
+
+@app.exception_handler(DecodeError)
+async def protobuf_decode_error_handler(_request: Request, _exc: DecodeError):
+    return JSONResponse(
+        status_code=status.HTTP_400_BAD_REQUEST,
+        content={"detail": "Invalid Protobuf payload"},
+    )
 
 
 @app.post("/telemetry", status_code=status.HTTP_202_ACCEPTED)

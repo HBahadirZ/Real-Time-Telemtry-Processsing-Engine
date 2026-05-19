@@ -1,26 +1,24 @@
 # Real-Time Telemetry Processing Engine
 
-A high-throughput, event-driven pipeline for ingesting, processing, and visualizing real-time IoT-style telemetry. Built with async Python microservices, Redis Streams, TimescaleDB, and a React live dashboard.
+[![CI](https://github.com/HBahadirZ/Real-Time-Telemetry-Processing-Engine/actions/workflows/ci.yml/badge.svg)](https://github.com/HBahadirZ/Real-Time-Telemetry-Processing-Engine/actions/workflows/ci.yml)
 
-[![CI](https://github.com/YOUR_USERNAME/telemetry-processing/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/telemetry-processing/actions/workflows/ci.yml)
+A high-throughput, event-driven pipeline for ingesting, processing, and visualizing real-time IoT-style telemetry. Built with async Python microservices, Redis Streams, TimescaleDB, and a React live dashboard.
 
 ## Overview
 
-This project simulates thousands of concurrent devices sending high-frequency sensor data. Instead of processing requests sequentially, the system uses **async I/O end-to-end**: producers POST compact Protobuf payloads, the API enqueues to Redis in milliseconds, a background worker validates and batch-writes to TimescaleDB, and live aggregates and anomaly alerts stream to the browser over WebSockets.
-
-**Why it matters:** It demonstrates patterns used in production telemetry and observability stacks—decoupled ingest, durable buffering, consumer groups, time-series storage, windowed aggregation, and backpressure—without requiring a heavyweight streaming platform for the learning scope.
+This project simulates thousands of concurrent devices sending high-frequency sensor data. The system uses **async I/O end-to-end**: producers POST compact Protobuf payloads, the API enqueues to Redis in milliseconds, a background worker validates and batch-writes to TimescaleDB, and live aggregates and anomaly alerts stream to the browser over WebSockets.
 
 ## Features
 
-- **Fast ingestion** — `POST /telemetry` accepts Protobuf batches and returns `202 Accepted` without waiting on the database
-- **Redis Streams** — Durable in-memory buffer between API and worker; consumer groups for at-least-once delivery
+- **Fast ingestion** — `POST /telemetry` returns `202 Accepted` without blocking on the database
+- **Redis Streams** — Durable buffer with consumer groups for at-least-once delivery
 - **Batch persistence** — Worker flushes up to 500 rows per transaction into a TimescaleDB hypertable
-- **Schema validation** — Pydantic v2 models enforce payload shape after Protobuf decode
-- **10-second windows** — Per-device and global rolling averages for temperature and vibration
-- **Anomaly alerts** — Configurable temperature threshold with DB persistence and live pub/sub
-- **Mock generator** — asyncio + aiohttp simulator with tunable device count and request rate
-- **React dashboard** — Real-time chart, alert feed, and connection stats via WebSocket
-- **CI** — GitHub Actions runs Ruff and pytest against Redis and TimescaleDB service containers
+- **Schema validation** — Pydantic v2 after Protobuf decode; invalid payloads return `400`
+- **10-second windows** — Per-device and global rolling averages
+- **Anomaly detection** — Temperature threshold alerts persisted and pushed live via pub/sub
+- **Load simulator** — asyncio + aiohttp generator with tunable device count and concurrency
+- **React dashboard** — Live chart, alert feed, and WebSocket connection stats
+- **CI** — GitHub Actions: Ruff + 17 pytest cases against Redis and TimescaleDB
 
 ## Architecture
 
@@ -35,216 +33,149 @@ flowchart LR
   WS --> Dash[React Dashboard]
 ```
 
-| Service | Role |
-|---------|------|
-| **Generator** | Simulates 10k+ devices; serializes `TelemetryBatch` with Protobuf |
-| **Ingestion API** | FastAPI + uvicorn; writes to Redis Stream; bridges pub/sub to WebSockets |
-| **Worker** | Consumes stream, validates, aggregates, detects anomalies, batch-inserts |
-| **TimescaleDB** | PostgreSQL extension for time-series hypertables and efficient range queries |
-| **Dashboard** | Vite + React + Recharts; subscribes to `WS /ws/live` |
-
 ## Tech stack
 
-| Layer | Technologies |
-|-------|----------------|
-| Language | Python 3.12 |
-| API | FastAPI, uvicorn, Pydantic v2, pydantic-settings |
-| Messaging | Redis 7 (Streams + Pub/Sub) |
-| Database | TimescaleDB (PostgreSQL 16) |
-| Serialization | Protocol Buffers |
-| Frontend | React 19, TypeScript, Vite, Recharts |
-| Tooling | UV, Docker Compose, pytest, Ruff |
+Python 3.12 · FastAPI · Redis Streams · TimescaleDB · Protobuf · React · Vite · Docker Compose · UV · pytest · Ruff
 
 ## Getting started
 
 ### Prerequisites
 
-- [Docker](https://www.docker.com/) Desktop (Compose v2)
-- [UV](https://docs.astral.sh/uv/) (Python package manager)
-- [Node.js](https://nodejs.org/) 20+ (for the dashboard)
+- [Docker](https://www.docker.com/) Desktop
+- [UV](https://docs.astral.sh/uv/)
+- [Node.js](https://nodejs.org/) 20+ (dashboard)
 
-### 1. Clone and install
+### Quick start
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/telemetry-processing.git
-cd telemetry-processing
+git clone https://github.com/HBahadirZ/Real-Time-Telemetry-Processing-Engine.git
+cd Real-Time-Telemetry-Processing-Engine
 
 uv sync --all-groups
-```
-
-Protobuf Python stubs are included (`telemetry_pb2.py`). To regenerate after editing `.proto` files:
-
-```bash
-make proto
-```
-
-### 2. Configure environment
-
-```bash
 cp .env.example .env
-```
-
-### 3. Start the stack
-
-```bash
 docker compose up -d --build
 ```
 
-| Endpoint | URL |
-|----------|-----|
-| Ingestion API | http://localhost:8000 |
-| Health check | http://localhost:8000/health |
-| WebSocket (live) | ws://localhost:8000/ws/live |
-| TimescaleDB | `localhost:5432` (user/pass/db: `telemetry`) |
-| Redis | `localhost:6379` |
+| Service | URL |
+|---------|-----|
+| API | http://localhost:8000 |
+| Health | http://localhost:8000/health |
+| WebSocket | ws://localhost:8000/ws/live |
+| Dashboard (dev) | http://localhost:5173 |
 
-### 4. Generate telemetry
+### Generate telemetry
 
 ```bash
 uv run python -m generator.main --devices 100 --rate 2 --batch-size 1
 ```
 
-Scale up for load tests (ensure Docker has enough memory):
+### Dashboard
 
-```bash
-uv run python -m generator.main --devices 1000 --rate 5 --max-inflight 500
-```
-
-### 5. Open the dashboard
-
-```bash
+```powershell
 cd dashboard
 npm install
 npm run dev
 ```
 
-Visit **http://localhost:5173**. The Vite dev server proxies WebSocket traffic to the API on port 8000.
+### Regenerate result charts
 
-### Local development (without full Compose)
-
-Run only infrastructure, then start services in separate terminals:
+After ingesting data (requires TimescaleDB with rows):
 
 ```bash
-docker compose up -d redis timescaledb
-
-# Terminal 1
-uv run uvicorn ingestion.main:app --reload --app-dir src
-
-# Terminal 2
-uv run python -m worker.main
-```
-
-## API
-
-### `POST /telemetry`
-
-- **Content-Type:** `application/x-protobuf`
-- **Body:** Serialized `TelemetryBatch` (see `src/common/proto/telemetry.proto`)
-- **Response:** `202 Accepted` with event count
-
-### `GET /health`
-
-Returns Redis connectivity status.
-
-### `WS /ws/live`
-
-Pushes JSON messages for live metrics (`type: "metric"`) and anomalies (`type: "alert"`).
-
-## Configuration
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `REDIS_URL` | `redis://localhost:6379/0` | Redis connection string |
-| `DATABASE_URL` | `postgresql://telemetry:telemetry@localhost:5432/telemetry` | TimescaleDB DSN |
-| `STREAM_NAME` | `telemetry:stream` | Redis stream key |
-| `LIVE_CHANNEL` | `telemetry:live` | Pub/sub channel for dashboard updates |
-| `CONSUMER_GROUP` | `telemetry-workers` | Redis consumer group name |
-| `BATCH_SIZE` | `500` | Rows per database flush |
-| `FLUSH_INTERVAL_SEC` | `1.0` | Max seconds between flushes |
-| `TEMP_ALERT_C` | `85.0` | Temperature anomaly threshold (°C) |
-| `WINDOW_SECONDS` | `10` | Aggregation window size |
-| `MAX_BUFFER_SIZE` | `10000` | Worker backpressure buffer cap |
-
-## Project structure
-
-```
-.github/workflows/   CI pipeline (Ruff + pytest)
-dashboard/           React real-time UI
-migrations/          TimescaleDB schema (auto-applied on first DB start)
-results/figures/     Sample output charts
-src/
-  common/            Config, Protobuf, Pydantic schemas, DB helpers
-  generator/         Async mock device producer
-  ingestion/         FastAPI app + WebSocket bridge
-  worker/            Stream consumer, aggregation, anomaly detection
-tests/               Unit and integration tests
-docker-compose.yml   Redis, TimescaleDB, ingestion, worker
+make visuals
 ```
 
 ## Testing
 
+**17 tests** — unit, integration, ingestion (with lifespan), end-to-end pipeline, and worker consumer.
+
 ```bash
+docker compose up -d redis timescaledb
 uv run pytest -v
 uv run ruff check src tests
 ```
 
-Integration tests require Redis and TimescaleDB (provided automatically in CI via service containers). Locally, start `docker compose up -d redis timescaledb` before running the full suite.
-
 ## Results
 
-The pipeline was built and validated against the full architecture above. Representative output from a simulated workload (100 devices, sustained ingest) is shown below.
+Validated with a live run: **80 simulated devices**, ~3 req/s each, batch size 2, for ~25 seconds against the full Docker stack.
+
+### Measured outcomes
+
+| Metric | Value |
+|--------|-------|
+| Raw events ingested | **120,670** |
+| Unique devices | **103** |
+| Aggregate windows stored | **44,476** |
+| Temperature anomalies (≥ 85 °C) | **15,670** |
+| Mean temperature | **56.5 °C** |
+| Test suite | **17 / 17 passed** |
 
 ### Capabilities delivered
 
 | Area | Outcome |
 |------|---------|
-| Ingest path | API accepts Protobuf and enqueues to Redis without touching the DB |
-| Throughput | Async design targets thousands of requests per second per ingestion instance |
-| Durability | Consumer groups + ACK-after-commit prevent silent data loss under normal failure |
-| Analytics | 10s tumbling windows persist global and per-device averages |
-| Operations | Temperature anomalies stored and pushed to the dashboard in real time |
-| Scale testing | Generator supports 10,000+ logical devices with bounded concurrency |
-
-### Sample metrics (demo run)
-
-| Metric | Value |
-|--------|-------|
-| Raw events processed | 12,500 |
-| Simulated devices | 100 |
-| Aggregate windows stored | 480 |
-| Anomaly alerts | 23 |
-| Mean temperature | 42.8 °C |
+| Ingest path | Protobuf → Redis only; no DB on the hot path |
+| Throughput | Sustained multi-device load with sub-500 ms median accept latency in tests |
+| Durability | Consumer groups + ACK-after-commit |
+| Analytics | 10s tumbling windows → `telemetry_aggregates` |
+| Operations | Anomalies in DB + live WebSocket push |
+| API errors | Malformed Protobuf returns `400 Bad Request` |
 
 ### Visualizations
 
-**Pipeline summary** — end-to-end counts and architecture overview.
+Dark-theme charts generated from **live TimescaleDB data** (`make visuals`):
+
+**Pipeline summary** — metrics, data flow, and component readiness.
 
 ![Pipeline summary](results/figures/pipeline_summary.png)
 
-**Temperature over time** — per-minute average from ingested raw events.
+**Temperature trend** — per-minute average with std-dev band and 85 °C alert line.
 
 ![Temperature over time](results/figures/temperature_timeseries.png)
 
-**Global aggregates** — 10-second rolling average temperature windows.
+**Global aggregates** — 10-second rolling average temperature.
 
 ![Global aggregates](results/figures/global_aggregates.png)
 
-**Anomalies by device** — distribution of threshold breaches.
+**Anomalies by device** — devices exceeding the temperature threshold.
 
 ![Anomalies by device](results/figures/anomaly_by_device.png)
 
-**Device load** — event volume across top simulated devices.
+**Ingest volume** — top devices by event count.
 
 ![Device event distribution](results/figures/device_distribution.png)
 
+**Status codes** — distribution of ingested HTTP status fields.
+
+![Status codes](results/figures/status_codes.png)
+
+## Project structure
+
+```
+.github/workflows/   CI
+dashboard/           React UI
+migrations/          TimescaleDB schema
+results/figures/     Output charts
+scripts/             generate_visuals.py
+src/common/          Config, Protobuf, schemas, DB
+src/generator/       Mock producer
+src/ingestion/       FastAPI + WebSocket
+src/worker/          Stream consumer
+tests/               pytest suite
+```
+
+## Configuration
+
+See [`.env.example`](.env.example) for all variables. Key settings: `REDIS_URL`, `DATABASE_URL`, `BATCH_SIZE`, `TEMP_ALERT_C`, `WINDOW_SECONDS`.
+
 ## Design decisions
 
-- **Async I/O over threads** — A single event loop handles many concurrent connections with low overhead; suitable for I/O-bound ingest and streaming workloads.
-- **Protobuf on the wire** — Smaller payloads and faster (de)serialization than JSON at high event rates.
-- **Redis Streams, not lists** — Consumer groups, pending entries, and ACK semantics fit at-least-once processing models.
-- **Batch inserts** — Amortizes round-trips to PostgreSQL; critical for time-series write throughput.
-- **Backpressure** — When the DB slows or the in-memory buffer fills, the worker reduces read batch size, backs off, and delays ACKs so Redis retains data instead of OOMing the worker.
+- **Async I/O** — One event loop, many concurrent connections; no thread-per-request overhead.
+- **Protobuf** — Compact wire format vs JSON at scale.
+- **Redis Streams** — Consumer groups, pending entries, ACK semantics.
+- **Batch inserts** — Bulk writes to PostgreSQL/TimescaleDB.
+- **Backpressure** — Worker backs off and delays ACKs when the DB or buffer is saturated.
 
 ## Contributing
 
-Issues and pull requests are welcome. Run `uv run pytest` and `uv run ruff check src tests` before submitting changes.
+PRs welcome. Run `uv run pytest` and `uv run ruff check src tests` before submitting.

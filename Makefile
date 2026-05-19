@@ -20,3 +20,11 @@ docker-up:
 
 docker-down:
 	docker compose down
+
+visuals:
+	uv sync --all-groups
+	uv run python scripts/generate_visuals.py
+
+test-all:
+	docker compose up -d redis timescaledb
+	uv run pytest -v
